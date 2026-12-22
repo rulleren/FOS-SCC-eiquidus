@@ -1,0 +1,14 @@
+# Overview pages may be indexed. Individual blocks, transactions and
+# addresses are endless and expensive to generate, so please skip them.
+User-agent: *
+Allow: /ext/getsummary
+Allow: /ext/getlasttxs
+Allow: /ext/getnetworkchartdata
+Disallow: /api/
+Disallow: /ext/
+Disallow: /tx/
+Disallow: /block/
+Disallow: /address/
+Disallow: /claim/
+Disallow: /qr/
+Disallow: /downloads/
