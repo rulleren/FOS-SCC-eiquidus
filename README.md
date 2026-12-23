@@ -11,7 +11,6 @@ Table of Contents
 ------------------
 
 - [Features](#features)
-- [See it in Action](#see-it-in-action)
 - [Installation](#installation)
   - [Pre-Install](#pre-install)
     - [Node.js](#nodejs)
@@ -37,7 +36,6 @@ Table of Contents
   - [Restore Database Script](#restore-database-script)
   - [Fix Address Balances Script](#fix-address-balances-script)
   - [Remove Duplicate Addresses Script](#remove-duplicate-addresses-script)
-  - [Reindex Richlist](#reindex-richlist)
 - [Bootstrap Download](#bootstrap-download)
 - [Known Issues](#known-issues)
 - [Upstream Project](#upstream-project)
@@ -71,10 +69,6 @@ Table of Contents
   - Added `remove-duplicate-addresses` script for database cleanup
   - Added weekly bootstrap snapshot (multitool-compatible) with download page
 
-### See it in Action
-
-- [https://explorer.friendsofstakecube.net](https://explorer.friendsofstakecube.net)
-
 ### Installation
 
 #### Pre-Install
@@ -93,21 +87,21 @@ The recommended way to install Node.js is by using the Node Version Manager (NVM
 ```
 sudo apt update
 sudo apt install curl
-curl https://raw.githubusercontent.com/creationix/nvm/master/install.sh | bash
+curl https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
 source ~/.profile
-nvm install --lts
+nvm install 24
 ```
 
 ##### MongoDB
 
 Follow the official MongoDB install instructions: [https://www.mongodb.com/docs/manual/administration/install-community/](https://www.mongodb.com/docs/manual/administration/install-community/)
 
-Below are instructions to install MongoDB 8.0 on Ubuntu 24.04 (run one line at a time). For other distributions, use the official guide above:
+Below are instructions to install MongoDB 8.2 on Ubuntu 24.04 (run one line at a time). For other distributions, use the official guide above:
 
 ```
 sudo apt-get install gnupg curl
 curl -fsSL https://pgp.mongodb.com/server-8.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
-echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.2 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.2.list
 sudo apt-get update
 sudo apt-get install -y mongodb-org
 ```
@@ -156,7 +150,7 @@ git clone https://github.com/rulleren/FOS-SCC-eiquidus explorer
 #### Install Node Modules
 
 ```
-cd explorer && npm install --only=prod
+cd explorer && npm install --omit=dev
 ```
 
 #### Configure Explorer Settings
@@ -225,7 +219,6 @@ npm run reindex         # Full reindex of all blockchain data
 */55 * * * * cd /root/explorer && /usr/bin/node scripts/sync.js market > /dev/null 2>&1
 */55 * * * * cd /root/explorer && /usr/bin/node scripts/sync.js peers > /dev/null 2>&1
 */55 * * * * cd /root/explorer && /usr/bin/node scripts/sync.js masternodes > /dev/null 2>&1
-0 */4 * * * cd /root/explorer && /usr/bin/node scripts/sync.js richlist > /dev/null 2>&1
 # weekly bootstrap snapshot (Sunday 03:00), see Bootstrap Download
 0 3 * * 0 /root/explorer/scripts/bootstrap-cron.sh >> /var/log/bootstrap.log 2>&1
 ```
@@ -288,14 +281,6 @@ Finds and removes duplicate address records from the database, keeping only the 
 
 ```
 npm run remove-duplicate-addresses
-```
-
-#### Reindex Richlist
-
-Rebuilds the top 100 richlist from current address balances in the database:
-
-```
-npm run reindex-rich
 ```
 
 ### Bootstrap Download
