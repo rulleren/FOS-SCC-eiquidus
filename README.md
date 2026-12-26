@@ -285,7 +285,14 @@ npm run remove-duplicate-addresses
 
 ### Bootstrap Download
 
-The explorer can publish a full chain snapshot at `/bootstrap` so new SCC nodes start without a full sync. The archive follows the same layout as the official [SCC-multitool](https://github.com/stakecube/SCC-multitool): the whole wallet data directory (`blocks`, `chainstate`, `evodb`, `llmq`, `indexes`, cache `.dat` files) is included, while wallets, `*.conf`, `backups/`, `debug.log`, lock/pid files, `mempool.dat`, `banlist.dat` and `netfulfilled.dat` are excluded. Nodes extract it into their data directory and start normally, no `-reindex` needed.
+The explorer can publish a full chain snapshot at `/bootstrap` so new SCC nodes start without a full sync. The archive (`bootstrap.tar.zst`) contains only what a new node needs: `blocks`, `chainstate`, `evodb`, `indexes` and `peers.dat`. Wallets, config, logs and node-specific state are never included. Nodes extract it into their data directory and start normally, no `-reindex` needed:
+
+```
+sudo apt install zstd
+tar --zstd -xf /path/to/bootstrap.tar.zst -C ~/.stakecubecoin
+```
+
+On Windows, use 7-Zip 24 or newer. The archive is not a zip file, so it cannot be used directly as the local bootstrap file of the [SCC-multitool](https://github.com/stakecube/SCC-multitool).
 
 Enable it in `settings.json`:
 
@@ -296,14 +303,14 @@ Enable it in `settings.json`:
 }
 ```
 
-Build a snapshot manually (requires `7zip`, falls back to `zip`):
+Build a snapshot manually (requires `zstd`):
 
 ```
-sudo apt install 7zip unzip
+sudo apt install zstd
 sudo /root/explorer/scripts/bootstrap-cron.sh
 ```
 
-`bootstrap-cron.sh` stops `sccd` only while packing (about 80 seconds), starts it again, then tests the archive, checks that no wallet/config files are included and atomically replaces `public/downloads/bootstrap.zip`. The running explorer keeps serving the previous snapshot until the new one is ready.
+`bootstrap-cron.sh` stops `sccd` only while packing (about 80 seconds), starts it again, then tests the archive, checks that no wallet/config files are included and atomically replaces `public/downloads/bootstrap.tar.zst`. The running explorer keeps serving the previous snapshot until the new one is ready.
 
 Because the archive is several GB, serving it from a home connection is not recommended. The production deployment mirrors it to Cloudflare R2 after each build (optional `/usr/local/bin/bootstrap-r2.sh`, not part of this repository) and redirects downloads there, with a rate-limited local fallback.
 

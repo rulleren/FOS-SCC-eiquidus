@@ -25,7 +25,7 @@ block content
               span.fa-solid.fa-file-zipper(style='font-size:3rem;color:#20c997;margin-bottom:1rem;display:block;')
               h4.mb-1 #{settings.coin.name} Bootstrap
               p.text-muted.mb-3
-                | Full chain snapshot (blocks, chainstate, evodb, llmq, indexes) — no wallet or config included
+                | Full chain snapshot (blocks, chainstate, evodb, indexes) — no wallet or config included
               .d-flex.justify-content-center.gap-4.mb-4.flex-wrap
                 .text-center
                   div.text-muted(style='font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;') File size
@@ -40,7 +40,7 @@ block content
                 .text-center
                   div.text-muted(style='font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;') Contents
                   strong Full chain data
-              a.btn.btn-success.btn-lg(href='/downloads/bootstrap.zip', download)
+              a.btn.btn-success.btn-lg(href='/downloads/bootstrap.tar.zst', download)
                 span.fa-solid.fa-download(style='margin-right:8px;')
                 | Download Bootstrap
           .card.border-0.bg-light.mt-3
@@ -60,11 +60,12 @@ block content
                 | &NewLine;# 3. Remove everything EXCEPT wallet.dat, wallets/ and stakecubecoin.conf
                 | &NewLine;find . -mindepth 1 -maxdepth 1 ! -name 'wallet.dat' ! -name 'wallets' ! -name '*.conf' -exec rm -rf {} +
                 | &NewLine;
-                | &NewLine;# 4. Extract the bootstrap
-                | &NewLine;unzip /path/to/bootstrap.zip -d .
+                | &NewLine;# 4. Extract the bootstrap (requires zstd: sudo apt install zstd)
+                | &NewLine;tar --zstd -xf /path/to/bootstrap.tar.zst
                 | &NewLine;
                 | &NewLine;# 5. Start the node normally
                 | &NewLine;sccd -daemon
+              p.mb-0.mt-3.text-muted(style='font-size:0.9rem;') Windows: open the file with 7-Zip 24 or newer, open the .tar file inside it, and extract all folders to your data directory. Older versions and the built-in zip tool cannot open it.
         else
           .card.border-0.text-center(style='padding:3rem;')
             span.fa-solid.fa-clock(style='font-size:3rem;color:#6c757d;margin-bottom:1rem;display:block;')
