@@ -292,6 +292,8 @@ sudo apt install zstd
 tar --zstd -xf /path/to/bootstrap.tar.zst -C ~/.stakecubecoin
 ```
 
+The DNS seeds built into the wallet no longer return any addresses, so a new node can take a while to find peers. Adding `addnode=seed.friendsofstakecube.net` to `stakecubecoin.conf` helps; the name points to several active nodes.
+
 On Windows, use 7-Zip 24 or newer. The archive is not a zip file, so it cannot be used directly as the local bootstrap file of the [SCC-multitool](https://github.com/stakecube/SCC-multitool).
 
 Enable it in `settings.json`:

@@ -63,7 +63,15 @@ block content
                 | &NewLine;# 4. Extract the bootstrap (requires zstd: sudo apt install zstd)
                 | &NewLine;tar --zstd -xf /path/to/bootstrap.tar.zst
                 | &NewLine;
-                | &NewLine;# 5. Start the node normally
+                | &NewLine;# 5. Optional: add active nodes, so your node finds the network faster
+                | &NewLine;cat &gt;&gt; stakecubecoin.conf &lt;&lt;EOF
+                | &NewLine;
+                | &NewLine;addnode=seed.friendsofstakecube.net
+                | &NewLine;addnode=144.91.109.173
+                | &NewLine;addnode=213.136.78.182
+                | &NewLine;EOF
+                | &NewLine;
+                | &NewLine;# 6. Start the node normally
                 | &NewLine;sccd -daemon
               p.mb-0.mt-3.text-muted(style='font-size:0.9rem;') Windows: open the file with 7-Zip 24 or newer, open the .tar file inside it, and extract all folders to your data directory. Older versions and the built-in zip tool cannot open it.
         else
