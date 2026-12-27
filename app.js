@@ -730,16 +730,12 @@ app.use('/ext/getaddresstxs/:address/:start/:length', function(req, res) {
     res.end(settings.localization.method_disabled);
 });
 
-function get_connection_and_block_counts(get_data, cb) {
-  // check if the connection and block counts should be returned
-  if (get_data) {
-    lib.get_connectioncount(function(connections) {
-      lib.get_blockcount(function(blockcount) {
-        return cb(connections, blockcount);
-      });
+function get_connection_and_block_counts(cb) {
+  lib.get_connectioncount(function(connections) {
+    lib.get_blockcount(function(blockcount) {
+      return cb(connections, blockcount);
     });
-  } else
-    return cb(null, null);
+  });
 }
 
 app.use('/ext/getsummary', function(req, res) {
@@ -750,15 +746,15 @@ app.use('/ext/getsummary', function(req, res) {
     // check if this is a footer-only method that should only return the connection count and block count
     if (req.headers['footer-only'] != null && req.headers['footer-only'] == 'true') {
       // only return the connection count and block count
-      get_connection_and_block_counts(true, function(connections, blockcount) {
+      get_connection_and_block_counts(function(connections, blockcount) {
         res.send({
           connections: (connections ? connections : '-'),
           blockcount: (blockcount ? blockcount : '-')
         });
       });
     } else {
-      // get the connection and block counts only if this is NOT an internal call
-      get_connection_and_block_counts(!isInternal, function(connections, blockcount) {
+      // always return the same data for internal and public calls, because a cache in front of the explorer cannot tell them apart
+      get_connection_and_block_counts(function(connections, blockcount) {
         lib.get_hashrate(function(hashrate) {
           db.get_stats(settings.coin.name, function (stats) {
             lib.get_masternodecount(function(masternodestotal) {
