@@ -253,20 +253,21 @@ block content
                   div
                     em #{settings.localization.api_getmasternodelist}
                   a(href='/ext/getmasternodelist') #{address}/ext/getmasternodelist
+            - var mn_sample_address = settings.api_page.sample_data.masternode_address || settings.api_page.sample_data.address
             if settings.api_page.public_apis.ext.getmasternoderewards.enabled == true
               li
                 p
                   div.fw-bold getmasternoderewards (/ext/getmasternoderewards/hash/since)
                   div
                     em Returns a list of masternode reward transactions for address [hash] that arrived after block height [since]
-                  a(href='/ext/getmasternoderewards/' + settings.api_page.sample_data.address + '/' + settings.api_page.sample_data.blockindex) #{address}/ext/getmasternoderewards/#{settings.api_page.sample_data.address}/#{settings.api_page.sample_data.blockindex}
+                  a(href='/ext/getmasternoderewards/' + mn_sample_address + '/' + settings.api_page.sample_data.blockindex) #{address}/ext/getmasternoderewards/#{mn_sample_address}/#{settings.api_page.sample_data.blockindex}
             if settings.api_page.public_apis.ext.getmasternoderewardstotal.enabled == true
               li
                 p
                   div.fw-bold getmasternoderewardstotal (/ext/getmasternoderewardstotal/hash/since)
                   div
                     em Returns the total number of coins earned in masternode rewards for address [hash] that arrived after block height [since]
-                  a(href='/ext/getmasternoderewardstotal/' + settings.api_page.sample_data.address + '/' + settings.api_page.sample_data.blockindex) #{address}/ext/getmasternoderewardstotal/#{settings.api_page.sample_data.address}/#{settings.api_page.sample_data.blockindex}
+                  a(href='/ext/getmasternoderewardstotal/' + mn_sample_address + '/' + settings.api_page.sample_data.blockindex) #{address}/ext/getmasternoderewardstotal/#{mn_sample_address}/#{settings.api_page.sample_data.blockindex}
             each extApi in pluginApisExt
               li
                 p
