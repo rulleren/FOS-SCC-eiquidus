@@ -143,6 +143,13 @@ settings.plugins.allowed_plugins.forEach(function (plugin) {
   }
 });
 
+// safely embed a value inside an inline <script> block: the output is always a valid js literal that cannot close the script tag
+app.locals.toScript = function(value) {
+  return JSON.stringify(value == null ? null : value).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+};
+
+app.disable('x-powered-by');
+
 // view engine setup
 app.set('views', viewPaths);
 app.set('view engine', 'pug');
@@ -635,7 +642,8 @@ app.use('/ext/getlasttxs/:min', function(req, res) {
     }
 
     // fix parameters
-    if (typeof length === 'undefined' || isNaN(length) || length > settings.api_page.public_apis.ext.getlasttxs.max_items_per_query)
+    // NOTE: a limit of 0 means 'no limit' in mongo, so anything below 1 must be rejected
+    if (typeof length === 'undefined' || isNaN(length) || length < 1 || length > settings.api_page.public_apis.ext.getlasttxs.max_items_per_query)
       length = settings.api_page.public_apis.ext.getlasttxs.max_items_per_query;
     if (typeof start === 'undefined' || isNaN(start) || start < 0)
       start = 0;
@@ -908,7 +916,7 @@ app.use('/ext/getorphanlist/:start/:length', function(req, res) {
     // fix parameters
     if (typeof req.params.start === 'undefined' || isNaN(req.params.start) || req.params.start < 0)
       req.params.start = 0;
-    if (typeof req.params.length === 'undefined' || isNaN(req.params.length))
+    if (typeof req.params.length === 'undefined' || isNaN(req.params.length) || req.params.length < 1 || req.params.length > 1000)
       req.params.length = 10;
 
     // get the orphan list from local collection

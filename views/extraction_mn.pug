@@ -3,7 +3,7 @@ extends layout
 block content
   script.
     $(document).ready(function() {
-      var mn_data = !{JSON.stringify(mn_data)};
+      var mn_data = !{toScript(mn_data)};
       var total_rewards = !{total_mn_rewards};
 
       if (mn_data.length === 0 || total_rewards === 0) return;

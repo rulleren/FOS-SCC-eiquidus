@@ -92,7 +92,7 @@ block content
 
             for (i = 0; i < extracted_by.length; i++) {
               extracted_contents += '<div style="overflow: auto;">';
-              extracted_contents += `<a href='/address/${extracted_by[i].a_id}'>${(extracted_by[i].claimname == '' ? extracted_by[i].a_id : extracted_by[i].claimname)}</a>`;
+              extracted_contents += `<a href='/address/${extracted_by[i].a_id}'>${(extracted_by[i].claimname == '' ? extracted_by[i].a_id : String(extracted_by[i].claimname).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'))}</a>`;
 
               if (labels[extracted_by[i].a_id] != null && labels[extracted_by[i].a_id].enabled == true) {
                 extracted_contents += `<label class="badge bg-${(labels[extracted_by[i].a_id].type == null || labels[extracted_by[i].a_id].type == '' ? 'default' : labels[extracted_by[i].a_id].type)} float-end d-none d-${active == 'richlist' ? 'md' : (active == 'tx' ? 'lg' : 'sm')}-block" style="margin-left:15px;margin-bottom:0;">${labels[extracted_by[i].a_id].label}`;

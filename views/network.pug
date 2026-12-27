@@ -69,8 +69,8 @@ block content
                 colIndex = 2;
               }
 
-              $(`td:eq(${colIndex})`, row).html(data['protocol']);
-              $(`td:eq(${colIndex + 1})`, row).html(data['version']);
+              $(`td:eq(${colIndex})`, row).text(data['protocol']);
+              $(`td:eq(${colIndex + 1})`, row).text(data['version']);
               $(`td:eq(${colIndex + 2})`, row).html(data['country'] + flagBlock);
             },
             fnDrawCallback: function(settings) {

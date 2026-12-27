@@ -3,7 +3,7 @@ extends layout
 block content
   script.
     $(document).ready(function() {
-      var pow_data = !{JSON.stringify(pow_data)};
+      var pow_data = !{toScript(pow_data)};
       var total_blocks = !{total_pow_blocks};
 
       if (pow_data.length === 0 || total_blocks === 0) return;
