@@ -1,6 +1,8 @@
 // Builds a full chain snapshot (bootstrap.tar.zst) from the coin data directory.
 // Only the data a new node needs to start normally without -reindex is included:
-// blocks, chainstate, evodb, indexes (masternodes require txindex) and peers.dat.
+// blocks, chainstate, evodb and indexes (masternodes require txindex).
+// peers.dat is left out on purpose: it holds many dead addresses, which delays the
+// first connection, and without it a new node uses its built-in seed addresses.
 // Wallets, config, logs and node-specific state are never part of the archive.
 //
 // evodb holds thousands of nearly identical masternode list snapshots. zstd with a
@@ -26,7 +28,6 @@ const metaFile = path.join(outputDir, 'bootstrap-meta.json');
 
 // everything a new node needs, nothing else is ever added to the archive
 const requiredItems = ['blocks', 'chainstate', 'evodb', 'indexes'];
-const optionalItems = ['peers.dat'];
 
 const q = s => `'${s.replace(/'/g, `'\\''`)}'`;
 // pipefail makes sure that an error in any part of the pipeline is detected
@@ -48,10 +49,9 @@ function build() {
   if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true });
   if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
 
-  const items = requiredItems.concat(optionalItems.filter(item => fs.existsSync(path.join(coinDataDir, item))));
   // 27 is the largest window that can be extracted without extra options
   // 4 threads with a fixed job size keep the memory usage at about 1 GB
-  const cmd = `tar -cf - -C ${q(coinDataDir)} --owner=0 --group=0 --numeric-owner --exclude=LOCK --exclude=.lock ${items.join(' ')} | zstd -q -9 --long=27 -T4 -B128MiB -o ${q(tmpFile)}`;
+  const cmd = `tar -cf - -C ${q(coinDataDir)} --owner=0 --group=0 --numeric-owner --exclude=LOCK --exclude=.lock ${requiredItems.join(' ')} | zstd -q -9 --long=27 -T4 -B128MiB -o ${q(tmpFile)}`;
 
   console.log(`Creating bootstrap from ${coinDataDir} ...`);
   try { run(cmd, { stdio: 'inherit' }); } catch (e) { fail(e.message); }
@@ -64,7 +64,7 @@ function finalize() {
     // reading the whole archive also verifies the zstd checksum
     const list = run(`zstd -dc ${q(tmpFile)} | tar -tf -`, { maxBuffer: 64 * 1024 * 1024 }).toString().split('\n').filter(Boolean);
     const found = new Set(list.map(name => name.split('/')[0]));
-    const unexpected = [...found].filter(item => !requiredItems.concat(optionalItems).includes(item));
+    const unexpected = [...found].filter(item => !requiredItems.includes(item));
     const missing = requiredItems.filter(item => !found.has(item));
 
     if (unexpected.length > 0 || list.some(name => /(^|\/)wallet[^/]*$|\.conf$/.test(name)))

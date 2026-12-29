@@ -285,7 +285,7 @@ npm run remove-duplicate-addresses
 
 ### Bootstrap Download
 
-The explorer can publish a full chain snapshot at `/bootstrap` so new SCC nodes start without a full sync. The archive (`bootstrap.tar.zst`) contains only what a new node needs: `blocks`, `chainstate`, `evodb`, `indexes` and `peers.dat`. Wallets, config, logs and node-specific state are never included. Nodes extract it into their data directory and start normally, no `-reindex` needed:
+The explorer can publish a full chain snapshot at `/bootstrap` so new SCC nodes start without a full sync. The archive (`bootstrap.tar.zst`) contains only what a new node needs: `blocks`, `chainstate`, `evodb` and `indexes`. Wallets, config, logs and node-specific state are never included. Nodes extract it into their data directory and start normally, no `-reindex` needed:
 
 ```
 sudo apt install zstd
