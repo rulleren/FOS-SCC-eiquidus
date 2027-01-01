@@ -244,7 +244,35 @@ function route_get_tx(res, txid) {
               lib.prepare_vout(rtx.vout, rtx.txid, vin, ((!settings.blockchain_specific.zksnarks.enabled || typeof rtx.vjoinsplit === 'undefined' || rtx.vjoinsplit == null) ? [] : rtx.vjoinsplit), function(rvout, rvin, tx_type_vout) {
                 const total = lib.calculate_total(rvout);
 
-                if (!rtx.confirmations > 0) {
+                if (!rtx.blockhash) {
+                  // not in a block yet, so check if it is waiting in the mempool
+                  lib.get_mempool_entry(rtx.txid, function(entry) {
+                    if (entry) {
+                      const utx = {
+                        txid: rtx.txid,
+                        vin: rvin,
+                        vout: rvout,
+                        total: total.toFixed(8),
+                        timestamp: entry.time,
+                        blockhash: null,
+                        blockindex: null
+                      };
+
+                      // let the cache in front of the explorer know that this page changes soon
+                      res.header('X-Unconfirmed', '1');
+
+                      if (settings.claim_address_page.enabled == true) {
+                        db.populate_claim_address_names(utx, function(utx) {
+                          send_tx_data(res, utx, 0, null);
+                        });
+                      } else
+                        send_tx_data(res, utx, 0, null);
+                    } else {
+                      // cannot load tx
+                      route_get_txlist(res, null);
+                    }
+                  });
+                } else if (!rtx.confirmations > 0) {
                   lib.get_block(rtx.blockhash, function(block) {
                     if (block && block != `${settings.localization.ex_error}: ${settings.localization.check_console}`) {
                       var utx = {
@@ -699,6 +727,25 @@ router.get('/extraction/mn', function(req, res) {
       );
     });
   } else {
+    route_get_txlist(res, null);
+  }
+});
+
+router.get('/mempool', function(req, res) {
+  if (settings.mempool_page.enabled == true) {
+    res.render(
+      'mempool',
+      {
+        active: 'mempool',
+        showSync: db.check_show_sync_message(),
+        customHash: get_custom_hash(),
+        styleHash: get_style_hash(),
+        themeHash: get_theme_hash(),
+        page_title_prefix: settings.coin.name + ' Mempool'
+      }
+    );
+  } else {
+    // mempool page is not enabled so default to the tx list page
     route_get_txlist(res, null);
   }
 });

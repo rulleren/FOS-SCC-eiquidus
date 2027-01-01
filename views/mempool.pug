@@ -1,0 +1,224 @@
+extends layout
+
+block content
+  - var theadClasses = [];
+  if settings.shared_pages.table_header_bgcolor != null && settings.shared_pages.table_header_bgcolor != ''
+    - theadClasses.push('table-' + settings.shared_pages.table_header_bgcolor);
+  script.
+    $(document).ready(function() {
+      const refreshMs = #{settings.mempool_page.refresh_seconds} * 1000;
+      const symbol = !{toScript(settings.coin.symbol)};
+      let data = null;
+      let knownTxs = null;
+      let knownTip = null;
+
+      function duration(seconds) {
+        seconds = Math.max(0, Math.floor(seconds));
+        if (seconds < 60) return seconds + ' sec';
+        if (seconds < 3600) return Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' sec';
+        return Math.floor(seconds / 3600) + ' h ' + Math.floor((seconds % 3600) / 60) + ' min';
+      }
+      function since(time) {
+        return duration(Date.now() / 1000 - time);
+      }
+      function size(bytes) {
+        return bytes < 1000 ? bytes + ' B' : (bytes < 1000000 ? (bytes / 1000).toFixed(1) + ' kB' : (bytes / 1000000).toFixed(2) + ' MB');
+      }
+      function amount(value) {
+        return value == null ? 'N/A' : Number(value).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+      }
+      function plural(count, word) {
+        return count.toLocaleString('en') + ' ' + word + (count == 1 ? '' : 's');
+      }
+      function updateTimes() {
+        $('[data-since]').each(function() {
+          $(this).text(since(parseInt($(this).attr('data-since'))) + ($(this).attr('data-suffix') || ''));
+        });
+      }
+      function sinceSpan(time, suffix) {
+        return $('<span>').attr('data-since', time).attr('data-suffix', suffix || '');
+      }
+
+      function drawNextBlock() {
+        const fill = Math.min(100, data.bytes / data.max_block_size * 100);
+        const tiles = $('#mempool-tiles').empty();
+
+        $('#next-count').text(plural(data.count, 'transaction'));
+        $('#next-size').text(size(data.bytes) + ' of ' + size(data.max_block_size));
+        $('#next-fill').css('width', (data.count > 0 ? Math.max(1, fill) : 0) + '%');
+
+        data.txs.slice(0, 60).forEach(function(tx) {
+          // the side follows the square root, so the area matches the size of the transaction
+          const side = Math.max(14, Math.min(48, Math.round(Math.sqrt(tx.size))));
+
+          $('<a>').addClass('mempool-tile' + (knownTxs != null && !knownTxs.has(tx.txid) ? ' mempool-new' : ''))
+            .attr('href', '/tx/' + tx.txid)
+            .attr('title', amount(tx.total) + ' ' + symbol + ', ' + size(tx.size))
+            .attr('aria-label', 'Transaction ' + tx.txid)
+            .css({ width: side + 'px', height: side + 'px' }).appendTo(tiles);
+        });
+
+        if (data.count == 0)
+          tiles.append($('<span>').addClass('text-muted').text('No transactions are waiting'));
+      }
+
+      function drawBlocks() {
+        const list = $('#mempool-blocks').empty();
+
+        data.blocks.forEach(function(block, i) {
+          const isNew = (i == 0 && knownTip != null && knownTip != block.hash);
+
+          $('<a>').addClass('mempool-block mempool-mined' + (isNew ? ' mempool-new' : '')).attr('href', '/block/' + block.hash).append(
+            $('<span>').addClass('mempool-height').text(block.height.toLocaleString('en')),
+            $('<span>').text(plural(block.tx_count, 'transaction')),
+            $('<span>').text(size(block.size)),
+            sinceSpan(block.time, ' ago').addClass('mempool-ago')
+          ).appendTo(list);
+        });
+      }
+
+      function drawTable() {
+        const body = $('#mempool-table tbody').empty();
+
+        data.txs.forEach(function(tx) {
+          const link = $('<a>').addClass('mempool-txid').attr('href', '/tx/' + tx.txid).text(tx.txid);
+          const row = $('<tr>').append(
+            $('<td>').append(link, tx.type == null ? null : $('<span>').addClass('badge bg-secondary').text(tx.type)),
+            $('<td>').addClass('text-end').text(amount(tx.total)),
+            $('<td>').addClass('text-end d-none d-md-table-cell').text(Number(tx.fee).toFixed(8)),
+            $('<td>').addClass('text-end d-none d-md-table-cell').text(size(tx.size)),
+            $('<td>').addClass('text-end').append(sinceSpan(tx.time))
+          );
+
+          if (knownTxs != null && !knownTxs.has(tx.txid))
+            row.addClass('mempool-new');
+
+          body.append(row);
+        });
+
+        if (data.count == 0)
+          body.append($('<tr>').append($('<td>').attr('colspan', 5).addClass('text-center text-muted').text('The mempool is empty right now. New transactions show up here by themselves.')));
+
+        $('#mempool-more').toggle(data.count > data.txs.length).text('Showing the newest ' + data.txs.length + ' of ' + data.count.toLocaleString('en') + ' transactions');
+      }
+
+      function draw() {
+        const tip = data.blocks[0];
+
+        $('#stat-count').text(data.count.toLocaleString('en'));
+        $('#stat-fees').text(data.count == 0 ? '0' : Number(data.fees).toFixed(8));
+
+        if (tip != null)
+          $('#stat-last').attr('data-since', tip.time);
+
+        $('#stat-avg').text(data.avg_block_time == null ? 'N/A' : duration(data.avg_block_time));
+        drawNextBlock();
+        drawBlocks();
+        drawTable();
+        updateTimes();
+        knownTxs = new Set(data.txs.map(tx => tx.txid));
+        knownTip = (tip == null ? null : tip.hash);
+        fixFooterHeightAndPosition();
+      }
+
+      function load() {
+        // no need to ask while the page is in the background
+        if (document.hidden)
+          return;
+
+        $.ajax({ url: '/ext/getmempool', dataType: 'json', timeout: 15000 }).done(function(json) {
+          $('#mempool-error').hide();
+          data = json;
+          draw();
+        }).fail(function() {
+          $('#mempool-error').show();
+          fixFooterHeightAndPosition();
+        });
+      }
+
+      load();
+      setInterval(load, refreshMs);
+      setInterval(updateTimes, 1000);
+      document.addEventListener('visibilitychange', load);
+
+      if (#{settings.shared_pages.page_header.page_title_image.enable_animation} == true && #{settings.mempool_page.page_header.show_img} == true)
+        startRotateElement('img#header-img');
+    });
+  style.
+    .mempool-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .mempool-stats .card-body { padding: 10px 14px; }
+    .mempool-stats strong { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    .mempool-flow { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; }
+    .mempool-block { flex: 0 0 142px; min-height: 142px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px; text-align: center; border-radius: 6px; font-size: .875rem; }
+    a.mempool-block, a.mempool-block:hover { color: #fff !important; text-decoration: none; }
+    .mempool-mined { background: linear-gradient(160deg, #4f46e5, #37309f); }
+    .mempool-mined:hover, .mempool-mined:focus-visible { background: #5a52ea; }
+    .mempool-height { font-size: 1.05rem; font-weight: 700; }
+    .mempool-next { flex: 0 0 290px; justify-content: flex-start; text-align: left; border: 2px dashed #818cf8; }
+    .mempool-tiles { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; max-height: 104px; overflow: hidden; }
+    .mempool-tile { display: block; background: #818cf8; border-radius: 2px; }
+    .mempool-tile:hover, .mempool-tile:focus-visible { background: #c7d2fe; }
+    .mempool-bar { height: 5px; border-radius: 3px; background: #3d3d5c; overflow: hidden; }
+    .mempool-bar > div { height: 100%; background: #818cf8; }
+    #mempool-blocks { display: flex; gap: 12px; }
+    #mempool-table td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+    .mempool-txid { display: inline-block; max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; margin-right: 6px; }
+    @media (max-width: 575px) { .mempool-txid { max-width: 26vw; } .mempool-next { flex-basis: 230px; } }
+    @media (prefers-reduced-motion: no-preference) { .mempool-new { animation: mempool-in 1.6s ease-out; } }
+    @keyframes mempool-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .col-md-12
+    if settings.mempool_page.page_header.show_img == true || settings.mempool_page.page_header.show_title == true || settings.mempool_page.page_header.show_description == true
+      #page-header-container(style='align-items:' + (settings.mempool_page.page_header.show_img == true && settings.mempool_page.page_header.show_title == true && settings.mempool_page.page_header.show_description == true ? 'flex-start' : 'center'))
+        if settings.mempool_page.page_header.show_img == true
+          #header-img-container
+            img#header-img(src=(settings.shared_pages.page_header.page_title_image == null || settings.shared_pages.page_header.page_title_image.image_path == null || settings.shared_pages.page_header.page_title_image.image_path == '' ? '/img/page-title-img.png' : settings.shared_pages.page_header.page_title_image.image_path))
+        #page-title-container
+          if settings.mempool_page.page_header.show_title == true
+            h3#page-title #{settings.coin.name} Mempool
+          if settings.mempool_page.page_header.show_description == true
+            .sub-page-header.text-muted Transactions waiting for the next block, as seen by this explorer's own node
+      .cardSpacer.clearfix
+    #mempool-error.alert.alert-warning(role='alert', style='display:none;') The mempool could not be loaded. Trying again shortly.
+    .mempool-stats.cardSpacer
+      .card.card-default.border-0
+        .card-body
+          span.text-muted Waiting transactions
+          strong#stat-count &ndash;
+      .card.card-default.border-0
+        .card-body
+          span.text-muted Fees waiting (#{settings.coin.symbol})
+          strong#stat-fees &ndash;
+      .card.card-default.border-0
+        .card-body
+          span.text-muted Since last block
+          strong#stat-last &ndash;
+      .card.card-default.border-0
+        .card-body
+          span.text-muted Average block time
+          strong#stat-avg &ndash;
+    .mempool-flow.cardSpacer
+      .mempool-block.mempool-next
+        .mempool-height Next block
+        #mempool-tiles.mempool-tiles
+        .mempool-bar
+          #next-fill(style='width:0;')
+        div
+          span#next-count
+          |  &middot; 
+          span#next-size
+      #mempool-blocks
+    .card.card-default.border-0.cardSpacer
+      .card-header
+        strong Waiting transactions
+      table#mempool-table.table.table-bordered.table-striped.table-hover.summary-table.mobile-border-right(style='margin-bottom:0;')
+        thead
+          tr(class=theadClasses)
+            th Transaction
+            th.text-end Total output (#{settings.coin.symbol})
+            th.text-end.d-none.d-md-table-cell Fee (#{settings.coin.symbol})
+            th.text-end.d-none.d-md-table-cell Size
+            th.text-end Waiting
+        tbody
+          tr
+            td.text-center.text-muted(colspan='5') Loading&hellip;
+      #mempool-more.card-footer.text-center.text-muted(style='display:none;')

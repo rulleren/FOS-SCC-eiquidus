@@ -73,6 +73,13 @@ html(lang='en')
           - showNethashChart = true
         if settings.extraction_page && settings.extraction_page.show_difficulty_chart == true
           - showDifficultyChart = true
+      when 'mempool'
+        if settings.mempool_page.show_panels == true
+          - showPanels = true
+        if settings.mempool_page.show_nethash_chart == true
+          - showNethashChart = true
+        if settings.mempool_page.show_difficulty_chart == true
+          - showDifficultyChart = true
       when 'bootstrap'
         if settings.bootstrap_page && settings.bootstrap_page.show_panels == true
           - showPanels = true
@@ -1485,6 +1492,11 @@ html(lang='en')
                     a.nav-link(href='/masternodes')
                       span.fa-solid.fa-share-nodes
                       span.margin-left-5 Masternodes
+                if settings.mempool_page.enabled == true
+                  li#mempool.nav-item
+                    a.nav-link(href='/mempool')
+                      span.fa-solid.fa-hourglass-half
+                      span.margin-left-5 Mempool
                 if settings.extraction_page && settings.extraction_page.enabled == true
                   li#extraction.nav-item
                     a.nav-link(href='/extraction')
@@ -1620,6 +1632,11 @@ html(lang='en')
                   a.nav-link(href='/masternodes')
                     span.nav-icon.fa-solid.fa-share-nodes
                     span.margin-left-5 Masternodes
+              if settings.mempool_page.enabled == true
+                li#mempool.nav-item(alt="Mempool", title="Mempool", data-bs-toggle='tooltip', data-bs-placement='right')
+                  a.nav-link(href='/mempool')
+                    span.nav-icon.fa-solid.fa-hourglass-half
+                    span.margin-left-5 Mempool
               if settings.extraction_page && settings.extraction_page.enabled == true
                 li#extraction.nav-item(alt="Extraction", title="Extraction", data-bs-toggle='tooltip', data-bs-placement='right')
                   a.nav-link(href='/extraction')

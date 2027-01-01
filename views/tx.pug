@@ -1,6 +1,7 @@
 extends layout
 
 block content
+  - var unconfirmed = (tx.blockhash == null);
   - var theadClasses = [];
   if settings.shared_pages.table_header_bgcolor != null && settings.shared_pages.table_header_bgcolor != ''
     - theadClasses.push('table-' + settings.shared_pages.table_header_bgcolor);
@@ -35,9 +36,9 @@ block content
           if settings.transaction_page.page_header.show_description == true
             if settings.transaction_page.page_header.show_title != true
               #page-title-container
-                .sub-page-header.text-muted=settings.localization.tx_description.replace('{1}', settings.coin.name).replace('{2}', tx.blockindex)
+                .sub-page-header.text-muted=(unconfirmed ? 'This transaction is waiting for the next block' : settings.localization.tx_description.replace('{1}', settings.coin.name).replace('{2}', tx.blockindex))
             else
-              .sub-page-header.text-muted=settings.localization.tx_description.replace('{1}', settings.coin.name).replace('{2}', tx.blockindex)
+              .sub-page-header.text-muted=(unconfirmed ? 'This transaction is waiting for the next block' : settings.localization.tx_description.replace('{1}', settings.coin.name).replace('{2}', tx.blockindex))
       .cardSpacer.clearfix
     .card.card-default.border-0.cardSpacer
       .card-header
@@ -57,13 +58,20 @@ block content
             th.text-center #{settings.localization.confirmations}
             th.text-center #{settings.localization.timestamp}
         tbody
-          - var confirms = (blockcount - tx.blockindex + 1);
+          - var confirms = (unconfirmed ? 0 : blockcount - tx.blockindex + 1);
           tr
             td.text-center.d-table-cell.d-md-none
-              a(href='/block/' + tx.blockhash)
-                span.fa-regular.fa-eye(data-bs-toggle='tooltip', data-bs-placement='top', title=settings.localization.view_block)
+              if unconfirmed
+                a(href='/mempool', aria-label='Waiting in the mempool')
+                  span.fa-solid.fa-hourglass-half
+              else
+                a(href='/block/' + tx.blockhash)
+                  span.fa-regular.fa-eye(data-bs-toggle='tooltip', data-bs-placement='top', title=settings.localization.view_block)
             td.d-none.d-md-table-cell
-              a.breakWord(href='/block/' + tx.blockhash) #{tx.blockhash}
+              if unconfirmed
+                a(href='/mempool') Waiting in the mempool
+              else
+                a.breakWord(href='/block/' + tx.blockhash) #{tx.blockhash}
             if settings.transaction_page.show_extracted_by == true && extracted_by_addresses != null && extracted_by_addresses.length > 0
               td.text-center
                 each address in extracted_by_addresses

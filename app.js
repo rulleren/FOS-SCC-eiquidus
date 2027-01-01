@@ -7,6 +7,7 @@ var express = require('express'),
     settings = require('./lib/settings'),
     routes = require('./routes/index'),
     lib = require('./lib/explorer'),
+    mempool = require('./lib/mempool'),
     db = require('./lib/database'),
     package_metadata = require('./package.json');
 var app = express();
@@ -849,6 +850,19 @@ app.use('/ext/getnetworkpeers', function(req, res) {
     res.end(settings.localization.method_disabled);
 });
 
+// get the transactions waiting in the mempool and the latest blocks
+app.get('/ext/getmempool', function(req, res) {
+  if (settings.mempool_page.enabled == true) {
+    mempool.get_mempool(function(data) {
+      if (data == null)
+        res.status(503).json({ error: 'The mempool is not available right now' });
+      else
+        res.json(data);
+    });
+  } else
+    res.end(settings.localization.method_disabled);
+});
+
 // get the list of masternodes from local collection
 app.use('/ext/getmasternodelist', function(req, res) {
   // check if the getmasternodelist api is enabled or else check the headers to see if it matches an internal ajax request from the explorer itself (TODO: come up with a more secure method of whitelisting ajax calls from the explorer)
@@ -1155,6 +1169,7 @@ app.set('api_cmds', settings.api_cmds);
 app.set('blockchain_specific', settings.blockchain_specific);
 app.set('plugins', settings.plugins);
 app.set('extraction_page', settings.extraction_page);
+app.set('mempool_page', settings.mempool_page);
 app.set('bootstrap_page', settings.bootstrap_page);
 
 // determine panel offset based on which panels are enabled
